@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
 import { checkSession, isAuthenticated, signOut } from "../auth.js";
+import ViewLoader from "./ViewLoader.jsx";
 
 export default function RequireAuth() {
   const [state, setState] = useState(() =>
@@ -24,7 +25,7 @@ export default function RequireAuth() {
   }, []);
 
   if (state === "checking") {
-    return <p className="session-check">Comprobando sesión…</p>;
+    return <ViewLoader label="Comprobando sesión" fullscreen />;
   }
   if (state === "missing") return <Navigate to="/login" replace />;
   return <Outlet />;

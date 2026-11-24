@@ -2,9 +2,18 @@
 // Login real contra la API. La sesión se guarda como token Bearer en sessionStorage.
 const TOKEN_KEY = "listen-u:token";
 const USER_KEY = "listen-u:user";
+export const PROFILE_EVENT = "listen-u:profile";
 
 let memoryToken = null;
 let memoryUser = null;
+
+const notifyProfile = () => {
+  try {
+    window.dispatchEvent(new Event(PROFILE_EVENT));
+  } catch {
+    // En entorno no DOM no hay nada que avisar.
+  }
+};
 
 const read = (key, fallback) => {
   try {
@@ -42,7 +51,11 @@ const setSession = (token, user) => {
   memoryUser = user;
   write(TOKEN_KEY, token);
   write(USER_KEY, JSON.stringify(user));
+  notifyProfile();
 };
+
+/** Tras guardar el perfil: actualiza token y usuario y avisa a la UI. */
+export const updateSession = (token, user) => setSession(token, user);
 
 /** Devuelve { ok, user } o { ok: false, error } con un mensaje en español. */
 export async function signIn(username, password) {
@@ -58,7 +71,11 @@ export async function signIn(username, password) {
       return { ok: false, error: data.error || "Credenciales incorrectas." };
     }
 
-    const user = { id: data.user?.id, username: data.username };
+    const user = {
+      id: data.user?.id,
+      username: data.user?.username ?? data.username,
+      avatar: data.user?.avatar ?? null,
+    };
     setSession(data.token, user);
     return { ok: true, user };
   } catch {
@@ -80,7 +97,7 @@ export async function checkSession() {
       return false;
     }
     const data = await response.json();
-    setSession(token, data.user ?? currentUser());
+    setSession(data.token || token, data.user ?? currentUser());
     return true;
   } catch {
     // Si es un fallo de red, conservamos la sesión local.
@@ -93,4 +110,5 @@ export const signOut = () => {
   memoryUser = null;
   write(TOKEN_KEY, null);
   write(USER_KEY, null);
+  notifyProfile();
 };

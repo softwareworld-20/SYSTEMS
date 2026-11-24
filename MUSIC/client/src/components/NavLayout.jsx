@@ -1,5 +1,5 @@
 // client/src/components/NavLayout.jsx
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Outlet, useLocation, useNavigate, Link } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
@@ -10,8 +10,12 @@ import {
 import PillNav from "./PillNav.jsx";
 import MobileNav from "./MobileNav.jsx";
 import DarkVeil from "./DarkVeil.jsx";
+import Player from "./Player.jsx";
+import MiniPlayer from "./MiniPlayer.jsx";
+import ViewLoader from "./ViewLoader.jsx";
+import { usePlayer } from "../player/PlayerContext.jsx";
 import { VEIL_PROPS } from "./veilProps.js";
-import { currentUser, signOut } from "../auth.js";
+import { currentUser, PROFILE_EVENT, signOut } from "../auth.js";
 
 const ITEMS = [
   { label: "Inicio", href: "/" },
@@ -29,11 +33,22 @@ export default function NavLayout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [profileOpen, setProfileOpen] = useState(false);
+  const [user, setUser] = useState(() => currentUser());
   const profileRef = useRef(null);
-  const username = currentUser()?.username || "SamuelS";
+  const username = user?.username || "SamuelS";
+  const { closeDrawer, stop } = usePlayer();
+
+  useEffect(() => {
+    const syncUser = () => setUser(currentUser());
+    window.addEventListener(PROFILE_EVENT, syncUser);
+    return () => window.removeEventListener(PROFILE_EVENT, syncUser);
+  }, []);
 
   useEffect(() => {
     setProfileOpen(false);
+    // El drawer se cierra al cambiar de vista; la música sigue en segundo plano.
+    closeDrawer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
   useEffect(() => {
@@ -55,6 +70,7 @@ export default function NavLayout() {
   }, [profileOpen]);
 
   const handleLogout = () => {
+    stop();
     signOut();
     setProfileOpen(false);
     navigate("/login", { replace: true });
@@ -104,7 +120,11 @@ export default function NavLayout() {
               aria-label={`Opciones del perfil de ${username}`}
             >
               <span className="layout__profile-avatar" aria-hidden="true">
-                <HugeiconsIcon icon={UserIcon} size={17} strokeWidth={1.8} />
+                {user?.avatar ? (
+                  <img src={user.avatar} alt="" />
+                ) : (
+                  <HugeiconsIcon icon={UserIcon} size={17} strokeWidth={1.8} />
+                )}
               </span>
               <span className="layout__profile-name">{username}</span>
               <HugeiconsIcon
@@ -132,9 +152,16 @@ export default function NavLayout() {
         </header>
 
         <main className="layout__main">
-          <Outlet />
+          {/* Cualquier vista diferida muestra la celosía aquí; el audio sigue sonando. */}
+          <Suspense fallback={<ViewLoader label="Cargando vista" />}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
+
+      {/* Reproductor persistente: drawer amplio y mini reproductor flotante. */}
+      <Player />
+      <MiniPlayer />
     </>
   );
 }

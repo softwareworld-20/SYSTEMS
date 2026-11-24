@@ -50,10 +50,12 @@ inventes comandos. Verifica con `npm run build` y un `GET /api/health`.
   del server cargan `../.env` con `node --env-file` (ruta relativa a `server/`).
 - `pg` vive en el workspace `server`. `server/src/db.js` exporta `pool`, `query`
   y `checkDb`; nunca loguees `DATABASE_URL` porque contiene la contraseña.
-- Esquema versionado en `server/db/migrations/001_init.sql`: `app_users` (demo
-  `SamuelS` con hash bcrypt de pgcrypto), `tracks` (metadatos + `data bytea`) y
-  `album_meta`. Aplicar con
-  `psql "$DATABASE_URL" -f server/db/migrations/001_init.sql`.
+- Esquema versionado: `server/db/migrations/001_init.sql` (`app_users` demo
+  `SamuelS` con hash bcrypt de pgcrypto, `tracks` con `data bytea`, `album_meta`)
+  y `server/db/migrations/002_profile.sql` (añade `app_users.avatar text` para
+  la foto de perfil como data URL). Aplicar en orden con
+  `psql "$DATABASE_URL" -f server/db/migrations/001_init.sql` y luego
+  `psql "$DATABASE_URL" -f server/db/migrations/002_profile.sql`.
 - Decisión de arquitectura: el audio se guarda en `BYTEA` para poder escucharlo
   desde laptop o celular; así un único `pg_dump` incluye esquema, datos y audio.
 - `GET /api/health` añade `"db": "ok" | "error"` tras ejecutar `SELECT 1`.
@@ -66,8 +68,19 @@ inventes comandos. Verifica con `npm run build` y un `GET /api/health`.
 - `server/src/requireAuth.js` exige `Authorization: Bearer <token>` y deja el
   usuario en `req.user`; responde 401 si falta o es inválido/caducado.
 - `POST /api/auth/login` comprueba la contraseña contra `app_users` con
-  `crypt()` de pgcrypto y devuelve `{ token, username, expiresIn }`.
-  `GET /api/auth/session` devuelve `{ user }`.
+  `crypt()` de pgcrypto y devuelve `{ token, user: { id, username, avatar }, username, expiresIn }`.
+  `GET /api/auth/session` lee el usuario de la DB y devuelve
+  `{ user, token, expiresIn }` (token fresco, para reflejar cambios de nombre).
+- `PATCH /api/auth/profile` (autenticado) acepta `username`, `password` +
+  `currentPassword` y `avatar` (data URL `image/png|jpeg|webp|gif`, máx. 700 000
+  caracteres; `null` quita la foto). Cambia solo los campos enviados, devuelve
+  `{ user, token, expiresIn }` y usa 400 para contraseña actual incorrecta (no
+  401, para no cerrar la sesión). El cliente llama a `updateProfile()` desde
+  `client/src/api/profile.js` y a `updateSession()` desde `client/src/auth.js`.
+- `GET /api/auth/accounts` es público y devuelve
+  `{ accounts: [{ id, username, avatar }] }` (máx. 5, ordenados por usuario) para
+  los accesos rápidos del login. Nunca expone contraseñas ni tokens. El cliente
+  lo consume con `listAccounts()` de `client/src/api/accounts.js`.
 - Registradas en `server/src/index.js` **antes** del 404 de `/api`. El cliente
   ya usa este login: `client/src/auth.js` guarda el token en sessionStorage
   (`listen-u:token`, con respaldo en memoria) y el usuario en `listen-u:user`.
@@ -97,11 +110,13 @@ inventes comandos. Verifica con `npm run build` y un `GET /api/health`.
 
 - CSS global en `client/src/styles.css` y archivos colados por componente
   (`PillNav.css`, `DarkVeil.css`, `AnimatedList.css`, `Player.css`,
-  `ElasticSlider.css`, `InfiniteMenu.css`, `ThoughtLine.css`). Estilos de
+  `MiniPlayer.css`, `EqualizerBar.css`, `LatticeLoader.css`, `ViewLoader.css`,
+  `InfiniteMenu.css`, `ThoughtLine.css`). Estilos de
   playlist y modal en
   `client/src/styles/upload.css`, importados por `Playlist.jsx` y `Albums.jsx`.
   La pantalla de login tiene `client/src/styles/login.css`, importado por
-  `pages/Login.jsx`.
+  `pages/Login.jsx`. Ajustes usa `client/src/styles/settings.css`, importado por
+  `pages/Settings.jsx`, y el credencial lleva su `components/Lanyard.css`.
 - Copia de UI siempre en **español**; `client/index.html` usa `<html lang="es">`.
 - Iconos con `@hugeicons/react` + `@hugeicons/core-free-icons`. **No hay MUI** en
   esta app (eso es solo el admin de `caridad/`).
@@ -116,11 +131,11 @@ anidado en `<Route element={<NavLayout />}>`:
 
 | Ruta | Estado real |
 | --- | --- |
-| `/login` | Formulario de acceso; mitad izquierda con el fondo WebGL, mitad derecha con el formulario. |
+| `/login` | Formulario de acceso; mitad izquierda con el fondo WebGL, mitad derecha con el formulario y los **accesos rápidos** con `MaskedAvatars`: eliges una cuenta y solo pides la contraseña. |
 | `/` | Welcome (`pages/Welcome.jsx`). |
 | `/playlist` | Funcional: buscar, subir, listar en orden alfabético con índice lateral, seleccionar, borrar, editar y reproducir en cola. |
 | `/albums` | Funcional: `InfiniteMenu` + detalle de álbum con `AnimatedList`. |
-| `/settings` | `ComingSoon` ("Configura ListenU a tu manera. Próximamente."). |
+| `/settings` | Funcional: menú lateral (Perfil) con botón **Editar perfil** (avatar, usuario y contraseña) + vista previa del credencial con `components/Lanyard.jsx` (Three.js) y panel de personalización debajo. Todas las vistas se cargan con `lazy()` en `App.jsx`. |
 | `*` | `ComingSoon` de 404. |
 
 `NavLayout` monta el `<PillNav>` con enlaces de React Router, el fondo WebGL y
@@ -128,6 +143,28 @@ un badge de perfil (`SamuelS`) en la esquina superior derecha: al pulsarlo se
 despliega un menú con **Cerrar sesión**.
 Los ajustes del shader están en `components/veilProps.js` y los comparten
 `NavLayout` y `Login`.
+
+En `/settings`, el botón **Editar perfil** del lateral abre
+`components/EditProfileModal.jsx` (portal, se cierra con X / Cancelar / Escape):
+cambia avatar (PNG/JPG/WEBP/GIF ≤600 KB como data URL), usuario y contraseña
+(con contraseña actual). Guarda vía `PATCH /api/auth/profile`, renueva la sesión
+y actualiza el avatar del badge de `NavLayout`.
+
+### Carga visual
+
+- `components/LatticeLoader.jsx` + `.css`: celosía animada (react-bits) adaptada
+  a JS puro; no usa Tailwind ni `lucide-react`. Etiquetas por defecto en español
+  y patrón `orbit` en ListenU.
+- `components/ViewLoader.jsx` + `.css` centra el loader, aplica
+  `var(--blue-bell)` y el halo, y acepta `label`, `fullscreen` y `compact`.
+- `App.jsx` carga **todas** las vistas con `lazy()`. `/login` tiene su propio
+  `<Suspense>` a pantalla completa; el resto cuelga de un único `<Suspense>` en
+  el `<main>` de `NavLayout`, así que al navegar se ve la celosía sin desmontar
+  `PlayerProvider` (la música sigue sonando).
+- `RequireAuth` muestra `ViewLoader` con «Comprobando sesión» mientras valida el
+  token. `Playlist` lo muestra con «Cargando tu música» mientras responde
+  `useTracks`, y `Albums` con «Cargando álbumes» hasta que llegan las canciones
+  y `album_meta`.
 
 ### Acceso
 
@@ -141,15 +178,27 @@ Los ajustes del shader están en `components/veilProps.js` y los comparten
 - `client/src/api/client.js` añade el header `Authorization` a todas las
   peticiones; si recibe 401 limpia la sesión y vuelve a `/login`.
 - `signOut` limpia token y usuario; el menú del perfil vuelve a `/login`.
-- El nombre mostrado en el badge sale del token (`currentUser()`), no harcodeado.
+- El nombre y el avatar mostrados salen de `currentUser()` (id, username, avatar),
+  no harcodeados. `updateSession()` renueva token y usuario y emite
+  `listen-u:profile`; `NavLayout` escucha ese evento para refrescar el badge.
+- En `/login`, `GET /api/auth/accounts` alimenta los accesos rápidos con
+  `components/MaskedAvatars.jsx` (adaptación local del componente de
+  VengeanceUI: `motion`, Hugeicons y CSS propio, sin shadcn/Tailwind). Al elegir
+  una cuenta se oculta el campo de usuario y solo se pide la contraseña;
+  **Usar otro usuario** vuelve al formulario completo. Tras entrar,
+  `rememberQuickAccount()` guarda id + usuario en localStorage para mostrar la
+  cuenta reflejada aunque la API tarde o falle.
 
 ## Datos y persistencia
 
 | Dato | Parte | Ubicación |
 | --- | --- | --- |
 | Metadatos y audio de canciones | tabla `tracks` | PostgreSQL `db_music`, columna `data bytea` |
+| Usuario, contraseña y avatar | tabla `app_users` | PostgreSQL `db_music`, `password_hash` bcrypt y `avatar` data URL |
 | Carátula/descripción de álbum | tabla `album_meta` | PostgreSQL `db_music` |
 | Sugerencias de artista/álbum | `components/UploadModal.jsx` | solo UI: localStorage `listen-u:artists`, `listen-u:albums` |
+| Personalización del credencial (`/settings`) | `pages/Settings.jsx` | solo UI: localStorage `listen-u:lanyard-settings`; imágenes por defecto en `client/public/lanyard/` |
+| Cuentas rápidas del login | `pages/Login.jsx` + `quickAccounts.js` | solo UI: localStorage `listen-u:quick-accounts` (id y usuario; nunca avatar ni contraseña) |
 | Sesión | `auth.js` | sessionStorage `listen-u:token`, `listen-u:user` |
 
 - `client/src/api/tracks.js` es el único puente: `listTracks`, `uploadTracks`,
@@ -195,18 +244,30 @@ Los ajustes del shader están en `components/veilProps.js` y los comparten
   archivo. No es un error de la app.
 - `media.js` lee la duración con un `<audio>` temporal sobre el blob
   normalizado (revoca el object URL) y formatea `m:ss` / `h:mm:ss`.
-- `Player.jsx` es un drawer lateral derecho: pide el audio a
-  `GET /api/tracks/:id/audio` con el token (`fetch` + `blob()`), crea un object
-  URL, lo revoca al cambiar de pista y al desmontar, y usa `ElasticSlider` para
-  el volumen. Un `<audio src>` directo no sirve porque no puede enviar el header
-  `Authorization`. Si el códec no es compatible, muestra un error claro en
-  español en vez de fallar en silencio.
-- Cola de reproducción: `Player` recibe `queue` y `onSelectTrack`; al terminar
-  una pista pasa a la siguiente del orden de la lista (no hace loop al final) y
-  muestra controles de anterior/siguiente y la posición `n / total`. `Playlist`
-  usa todas las canciones ordenadas como cola; el detalle de álbum usa las del
-  álbum. Cambiar de pista se hace actualizando `activeId`, no montando otro
-  reproductor.
+- Reproducción global: `client/src/player/PlayerContext.jsx` mounta el único
+  `<audio>` y todo el estado (pista, cola, tiempo, volumen). `PlayerProvider`
+  se monta en `App.jsx` por encima de `<NavLayout />`, dentro de `RequireAuth`,
+  así que el audio **no se desmonta al navegar** entre `/`, `/albums`,
+  `/playlist` o `/settings`. Pide el audio a `GET /api/tracks/:id/audio` con el
+  token (`fetch` + `blob()`), crea un object URL y lo revoca al cambiar de pista,
+  al detener y al desmontar. Un `<audio src>` directo no sirve porque no puede
+  enviar el header `Authorization`. Si el códec no es compatible, muestra un
+  error claro en español en vez de fallar en silencio.
+- `NavLayout` renderiza el drawer `Player.jsx` y el `MiniPlayer.jsx` flotante.
+  Al cambiar de ruta solo llama a `closeDrawer()`: la música sigue sonando y
+  aparece la mini píldora con carátula, ecualizador, título/artista, controles y
+  barra de progreso buscable. Se puede contraer con `+`/`−`, reabrir con la
+  carátula y detener con la X. `Cerrar sesión` llama a `stop()`.
+- `Player.jsx` es solo la vista del drawer (presentacional): lee `usePlayer()`
+  y usa `EqualizerBar` para el progreso (buscable, barras animadas mientras
+  suena) y para el volumen (funcional, escribe `audio.volume`), además de los
+  saltos de ±10 s y anterior/siguiente.
+- Cola de reproducción: `playTrack(track, queue)` fija la pista y su cola;
+  `selectTrack(id)`, `playPrevious()` y `playNext()` cambian de pista sin
+  montar otro reproductor. Al terminar una pista pasa a la siguiente del orden
+  de la lista (no hace loop al final) y el drawer muestra la posición
+  `n / total`. `Playlist` usa todas las canciones ordenadas como cola; el
+  detalle de álbum usa las del álbum.
 - `Playlist.jsx` ordena por título (insensible a mayúsculas/acentos y con
   `localeCompare` en español) y busca por título, artista, álbum y nombre de
   archivo. El índice `# A…Z Ñ` a la derecha resalta la letra visible y salta a
@@ -223,8 +284,16 @@ Los ajustes del shader están en `components/veilProps.js` y los comparten
 - `components/SplineBackground.jsx` es **código muerto**: `@splinetool/react-spline`
   no está en `package.json`, así que importarlo rompe el build. No lo revivas
   sin añadir la dependencia.
-- `AnimatedList`, `InfiniteMenu`, `ElasticSlider` y `PillNav` son componentes
+- `AnimatedList`, `InfiniteMenu`, `EqualizerBar` y `PillNav` son componentes
   locales con CSS propio; mantén sus props actuales antes de cambiar su API.
+  `ElasticSlider.jsx`/`.css` quedaron sin uso tras el cambio del volumen.
+- `components/MaskedAvatars.jsx` + `.css` son la versión local de los avatares
+  enmascarados de VengeanceUI para `/login`: `motion/react`, sin Tailwind ni
+  `shadcn` CLI. Recibe `avatars: [{ id, name, avatar }]`, `onSelect(person)`,
+  `selectedId` y opciones visuales (`size`, `border`, `column`, `movement`,
+  `ringed`, `blurOnRest`). Respeta `prefers-reduced-motion`. `onSelect` recibe el
+  objeto de cuenta original; `Login.jsx` le añade `name` solo para el texto del
+  anillo y sigue enviando `username` (no `name`) a `signIn`.
 
 ## Despliegue en VPS
 

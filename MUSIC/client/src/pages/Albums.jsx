@@ -8,7 +8,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import InfiniteMenu from "../components/InfiniteMenu.jsx";
 import AnimatedList from "../components/AnimatedList.jsx";
-import Player from "../components/Player.jsx";
+import ViewLoader from "../components/ViewLoader.jsx";
+import { usePlayer } from "../player/PlayerContext.jsx";
 import { useTracks } from "../hooks/useTracks.js";
 import { buildAlbums } from "../albumMeta.js";
 import { listAlbumMeta } from "../api/tracks.js";
@@ -16,11 +17,12 @@ import { formatDuration } from "../media.js";
 import "../styles/upload.css";
 
 export default function Albums() {
-  const { tracks } = useTracks();
+  const { tracks, loading } = useTracks();
   const [albumMeta, setAlbumMeta] = useState([]);
+  const [metaLoading, setMetaLoading] = useState(true);
   const albums = useMemo(() => buildAlbums(tracks, albumMeta), [tracks, albumMeta]);
   const [selectedAlbum, setSelectedAlbum] = useState(null);
-  const [activeId, setActiveId] = useState(null);
+  const { playTrack } = usePlayer();
 
   useEffect(() => {
     let alive = true;
@@ -28,13 +30,14 @@ export default function Albums() {
       .then(metas => {
         if (alive) setAlbumMeta(Array.isArray(metas) ? metas : []);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setMetaLoading(false);
+      });
     return () => {
       alive = false;
     };
   }, []);
-
-  const activeTrack = tracks.find(t => t.id === activeId) ?? null;
 
   // Items para InfiniteMenu
   const menuItems = useMemo(
@@ -48,17 +51,15 @@ export default function Albums() {
     [albums],
   );
 
-  const openAlbum = item => {
-    setSelectedAlbum(item.album);
-    setActiveId(null);
-  };
+  // Cambiar de álbum no detiene la música: el reproductor es global.
+  const openAlbum = item => setSelectedAlbum(item.album);
+  const closeAlbum = () => setSelectedAlbum(null);
 
-  const closeAlbum = () => {
-    setSelectedAlbum(null);
-    setActiveId(null);
-  };
+  const openPlayer = track => playTrack(track, selectedAlbum.tracks);
 
-  const openPlayer = track => setActiveId(track.id);
+  if (loading || metaLoading) {
+    return <ViewLoader label="Cargando álbumes" />;
+  }
 
   // Vista detalle de un álbum
   if (selectedAlbum) {
@@ -145,12 +146,6 @@ export default function Albums() {
           )}
         </div>
 
-        <Player
-          track={activeTrack}
-          queue={albumTracks}
-          onSelectTrack={setActiveId}
-          onClose={() => setActiveId(null)}
-        />
       </div>
     );
   }

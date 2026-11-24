@@ -1,21 +1,41 @@
+import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import RequireAuth from "./components/RequireAuth.jsx";
 import NavLayout from "./components/NavLayout.jsx";
-import Login from "./pages/Login.jsx";
-import Welcome from "./pages/Welcome.jsx";
-import Albums from "./pages/Albums.jsx";
-import Playlist from "./pages/Playlist.jsx";
-import Settings from "./pages/Settings.jsx";
-import ComingSoon from "./pages/ComingSoon.jsx"; // Para el 404 general
+import ViewLoader from "./components/ViewLoader.jsx";
+import { PlayerProvider } from "./player/PlayerContext.jsx";
+
+// Las vistas se cargan bajo demanda: NavLayout muestra el loader mientras tanto,
+// sin desmontar el reproductor.
+const Login = lazy(() => import("./pages/Login.jsx"));
+const Welcome = lazy(() => import("./pages/Welcome.jsx"));
+const Albums = lazy(() => import("./pages/Albums.jsx"));
+const Playlist = lazy(() => import("./pages/Playlist.jsx"));
+const Settings = lazy(() => import("./pages/Settings.jsx")); // Lanyard usa Three.js.
+const ComingSoon = lazy(() => import("./pages/ComingSoon.jsx")); // 404 general
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/login" element={<Login />} />
+      <Route
+        path="/login"
+        element={
+          <Suspense fallback={<ViewLoader label="Cargando acceso" fullscreen />}>
+            <Login />
+          </Suspense>
+        }
+      />
 
       {/* El resto de la app solo se alcanza después del login */}
       <Route element={<RequireAuth />}>
-        <Route element={<NavLayout />}>
+        {/* El proveedor vive por encima de las rutas: el audio no se desmonta al navegar. */}
+        <Route
+          element={
+            <PlayerProvider>
+              <NavLayout />
+            </PlayerProvider>
+          }
+        >
           <Route path="/" element={<Welcome />} />
           <Route path="/albums" element={<Albums />} />
           <Route path="/playlist" element={<Playlist />} />

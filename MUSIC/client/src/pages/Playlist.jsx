@@ -11,7 +11,8 @@ import {
 } from "@hugeicons/core-free-icons";
 import AnimatedList from "../components/AnimatedList.jsx";
 import UploadModal from "../components/UploadModal.jsx";
-import Player from "../components/Player.jsx";
+import ViewLoader from "../components/ViewLoader.jsx";
+import { usePlayer } from "../player/PlayerContext.jsx";
 import { useTracks } from "../hooks/useTracks.js";
 import { formatDuration } from "../media.js";
 import "../styles/upload.css";
@@ -38,13 +39,12 @@ export default function Playlist() {
   const [modalOpen, setModalOpen] = useState(false);
   const [actionError, setActionError] = useState("");
   const [editingId, setEditingId] = useState(null);
-  const [activeId, setActiveId] = useState(null);
   const [selected, setSelected] = useState(() => new Set());
   const [query, setQuery] = useState("");
   const [activeLetter, setActiveLetter] = useState(null);
   const listRef = useRef(null);
+  const { activeId, playTrack, stop } = usePlayer();
 
-  const activeTrack = tracks.find(track => track.id === activeId) ?? null;
   const editingTrack = tracks.find(track => track.id === editingId) ?? null;
 
   // Orden alfabético por defecto (y estable cuando hay títulos repetidos).
@@ -98,7 +98,8 @@ export default function Playlist() {
     [visibleTracks]
   );
 
-  const openPlayer = track => setActiveId(track.id);
+  // El reproductor vive en NavLayout; aquí solo indicamos qué pista suena y su cola.
+  const openPlayer = track => playTrack(track, sortedTracks);
 
   const toggleSelect = (id, event) => {
     event.stopPropagation();
@@ -143,7 +144,7 @@ export default function Playlist() {
     setActionError("");
     try {
       await Promise.all(ids.map(id => removeTrack(id)));
-      if (ids.includes(activeId)) setActiveId(null);
+      if (ids.includes(activeId)) stop();
       clearSelection();
     } catch (failure) {
       setActionError(failure?.message || "No se pudieron eliminar las canciones.");
@@ -284,7 +285,7 @@ export default function Playlist() {
       ) : null}
 
       {loading ? (
-        <p className="playlist__empty">Cargando tu música…</p>
+        <ViewLoader label="Cargando tu música" compact />
       ) : error ? (
         <p className="playlist__empty" role="alert">
           {error}
@@ -363,12 +364,6 @@ export default function Playlist() {
         track={editingTrack}
       />
 
-      <Player
-        track={activeTrack}
-        queue={sortedTracks}
-        onSelectTrack={setActiveId}
-        onClose={() => setActiveId(null)}
-      />
     </div>
   );
 }

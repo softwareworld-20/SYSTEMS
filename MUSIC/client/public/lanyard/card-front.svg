@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1440" viewBox="0 0 1024 1440">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07131f"/>
+      <stop offset="0.45" stop-color="#062b45"/>
+      <stop offset="1" stop-color="#0d00fd"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.95"/>
+      <stop offset="0.5" stop-color="#9fe0ff" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#009dff" stop-opacity="0.9"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.3" r="0.65">
+      <stop offset="0" stop-color="#009dff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#009dff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1024" height="1440" fill="url(#bg)"/>
+  <rect width="1024" height="1440" fill="url(#glow)"/>
+
+  <g fill="none" stroke="#9fe0ff" stroke-opacity="0.16" stroke-width="3">
+    <path d="M-40 1040 C 180 950, 340 1130, 560 1040 S 900 950, 1070 1040"/>
+    <path d="M-40 1110 C 180 1020, 340 1200, 560 1110 S 900 1020, 1070 1110"/>
+    <path d="M-40 1180 C 180 1090, 340 1270, 560 1180 S 900 1090, 1070 1180"/>
+    <path d="M-40 1250 C 180 1160, 340 1340, 560 1250 S 900 1160, 1070 1250"/>
+  </g>
+
+  <circle cx="512" cy="470" r="190" fill="none" stroke="#009dff" stroke-opacity="0.55" stroke-width="3"/>
+  <circle cx="512" cy="470" r="150" fill="none" stroke="#9fe0ff" stroke-opacity="0.35" stroke-width="2"/>
+  <path d="M430 470 q41 -95 82 0 t82 0" fill="none" stroke="url(#shine)" stroke-width="14" stroke-linecap="round"/>
+
+  <text x="512" y="780" text-anchor="middle" font-family="Georgia, serif" font-size="118" fill="url(#shine)">ListenU</text>
+  <text x="512" y="850" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" letter-spacing="14" fill="#a9e2ff">OWN VIBES</text>
+
+  <rect x="90" y="1280" width="844" height="2" fill="#9fe0ff" fill-opacity="0.35"/>
+  <text x="90" y="1345" font-family="Arial, sans-serif" font-size="28" letter-spacing="6" fill="#ffffff" fill-opacity="0.8">SAMUELS</text>
+  <text x="934" y="1345" text-anchor="end" font-family="Arial, sans-serif" font-size="24" letter-spacing="4" fill="#a9e2ff" fill-opacity="0.75">MIEMBRO</text>
+</svg>

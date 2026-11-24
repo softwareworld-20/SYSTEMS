@@ -80,6 +80,15 @@ psql "$DATABASE_URL" -c 'SELECT count(*) FROM tracks;'
 rm /tmp/listenu.sql
 ```
 
+Si solo actualizas el código (sin restaurar un dump), aplica la migración del
+perfil antes de reiniciar:
+
+```bash
+cd /var/www/SYSTEMS/MUSIC
+set -a; . ./.env; set +a
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f server/db/migrations/002_profile.sql
+```
+
 Si no quieres subir el archivo, abre un túnel con
 `scripts/tunnel-vps.sh softwareworld@5.253.234.225` y usa `127.0.0.1:5433` en la
 `DATABASE_URL` del proceso que hace `pg_restore`.
