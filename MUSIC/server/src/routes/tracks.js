@@ -11,7 +11,7 @@ const MAX_FILES = 20;
 const MAX_FILE_BYTES = 100 * 1024 * 1024;
 const MAX_COVER_CHARS = 2_000_000;
 const PUBLIC_COLUMNS =
-  "id, title, artist, album, cover, duration, file_name, mime, size, added_at, updated_at";
+  "id, title, artist, album, cover, duration, favorite, file_name, mime, size, added_at, updated_at";
 
 const DEFAULTS = { artist: "Artista desconocido", album: "—" };
 const EDITABLE = new Map([
@@ -60,6 +60,7 @@ const toPublic = row => ({
   album: row.album,
   cover: row.cover ?? null,
   duration: row.duration ?? null,
+  favorite: Boolean(row.favorite),
   fileName: row.file_name ?? row.fileName ?? null,
   mime: row.mime,
   size: Number(row.size),
@@ -104,6 +105,7 @@ function parseMetadata(req, files) {
       album: text(meta.album).slice(0, 120) || DEFAULTS.album,
       cover: validCover(meta.cover),
       duration: finiteDuration(meta.duration),
+      favorite: false,
       file_name: file.originalname,
       mime: audioMime(file),
       size: file.size,
@@ -135,8 +137,8 @@ router.post("/", handleUpload, async (req, res) => {
     for (const item of items) {
       const { rows } = await client.query(
         `INSERT INTO tracks
-           (id, owner_id, title, artist, album, cover, duration, file_name, mime, size, data)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+           (id, owner_id, title, artist, album, cover, duration, favorite, file_name, mime, size, data)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          RETURNING ${PUBLIC_COLUMNS}`,
         [
           item.id,
@@ -146,6 +148,7 @@ router.post("/", handleUpload, async (req, res) => {
           item.album,
           item.cover,
           item.duration,
+          item.favorite,
           item.file_name,
           item.mime,
           item.size,
@@ -229,6 +232,14 @@ router.patch("/:id", async (req, res) => {
   if ("cover" in body) {
     sets.push(`cover = $${values.length + 1}`);
     values.push(validCover(body.cover));
+  }
+
+  if ("favorite" in body) {
+    if (typeof body.favorite !== "boolean") {
+      throw new HttpError(400, "favorite debe ser true o false.");
+    }
+    sets.push(`favorite = $${values.length + 1}`);
+    values.push(body.favorite);
   }
 
   if (!sets.length) throw new HttpError(400, "No hay campos para actualizar.");

@@ -864,9 +864,9 @@ const InfiniteMenu = ({
   });
 
   const current = items.length ? items[active % items.length] : null;
-  const ink = settings.theme === "light" ? "#120f17" : "#ffffff";
+  const ink = settings.theme === "light" ? "#1d1d1d" : "#ffffff";
   const accent = accentColor || ink;
-  const onAccent = luminance(accent) > 0.5 ? "#120f17" : "#ffffff";
+  const onAccent = luminance(accent) > 0.5 ? "#1d1d1d" : "#ffffff";
   const hasAction = Boolean(current?.link || onItemClick);
 
   const handleAction = event => {
@@ -890,10 +890,7 @@ const InfiniteMenu = ({
         "--infinite-menu-text": ink,
         "--infinite-menu-accent": accent,
         "--infinite-menu-on-accent": onAccent,
-        "--infinite-menu-shadow":
-          settings.theme === "light"
-            ? "0 2px 18px rgba(255, 255, 255, 0.7)"
-            : "0 2px 18px rgba(0, 0, 0, 0.45)",
+        "--infinite-menu-shadow": "none",
         ...style,
       }}
     >

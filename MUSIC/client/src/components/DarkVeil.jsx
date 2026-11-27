@@ -222,16 +222,16 @@ const link = (gl, fragmentSource) => {
 };
 
 export const DarkVeil = ({
-  color = '#6b12ff',
+  color = '#ffb300',
   speed = 0.5,
   scale = 1,
   rotation = 0,
   flow = 1,
   warp = 0,
   variation = 0,
-  brightness = 1,
+  brightness = 0.85,
   sheen = 0,
-  glow = 0.4,
+  glow = 0.2,
   grain = 0.03,
   quality = 0.5,
   mouseInteraction = true,

@@ -16,7 +16,7 @@ export default function ViewLoader({ label = "Cargando", fullscreen = false, com
         pattern="orbit"
         grid={3}
         shape="square"
-        color="var(--blue-bell)"
+        color="var(--amber-flame)"
         doneColor="#22c55e"
         errorColor="#ef4444"
         cellSize={6}

@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="192" height="384" viewBox="0 0 192 384">
   <defs>
     <linearGradient id="strap" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#050a10"/>
-      <stop offset="0.5" stop-color="#122b3d"/>
-      <stop offset="1" stop-color="#050a10"/>
+      <stop offset="0" stop-color="#1d1d1d"/>
+      <stop offset="0.5" stop-color="#2a2a2a"/>
+      <stop offset="1" stop-color="#1d1d1d"/>
     </linearGradient>
     <pattern id="dots" width="192" height="48" patternUnits="userSpaceOnUse">
-      <circle cx="28" cy="24" r="3" fill="#009dff" fill-opacity="0.5"/>
-      <circle cx="164" cy="24" r="3" fill="#009dff" fill-opacity="0.5"/>
-      <rect x="0" y="0" width="192" height="2" fill="#9fe0ff" fill-opacity="0.08"/>
+      <circle cx="28" cy="24" r="3" fill="#ffb300" fill-opacity="0.5"/>
+      <circle cx="164" cy="24" r="3" fill="#ffb300" fill-opacity="0.5"/>
+      <rect x="0" y="0" width="192" height="2" fill="#ffe0a3" fill-opacity="0.08"/>
     </pattern>
   </defs>
   <rect width="192" height="384" fill="url(#strap)"/>

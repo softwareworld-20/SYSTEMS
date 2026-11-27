@@ -38,8 +38,11 @@ export default function App() {
         >
           <Route path="/" element={<Welcome />} />
           <Route path="/albums" element={<Albums />} />
-          <Route path="/playlist" element={<Playlist />} />
-          <Route path="/settings" element={<Settings />} />
+          {/* Las pestañas de la lista (favoritos) viven en la misma vista. */}
+          <Route path="/playlist/:section?" element={<Playlist />} />
+          {/* Las secciones de ajustes viven en la misma vista: las aún no
+              implementadas muestran un 404 sin sacar al usuario de /settings. */}
+          <Route path="/settings/:section?" element={<Settings />} />
 
           {/* 404 general */}
           <Route

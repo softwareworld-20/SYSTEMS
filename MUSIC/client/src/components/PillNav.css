@@ -24,14 +24,12 @@
 
 .pill-nav__surface {
   background: var(--pn-surface);
-  box-shadow: var(--pn-shadow);
   -webkit-backdrop-filter: var(--pn-blur);
   backdrop-filter: var(--pn-blur);
 }
 
 .pill-nav[data-layout='joined'][data-panel] {
   background: transparent;
-  box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -45,9 +43,6 @@
   inset: 0;
   z-index: 4;
   border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 1px var(--pn-edge),
-    inset 0 1px 0 var(--pn-rim);
   pointer-events: none;
 }
 
@@ -171,7 +166,6 @@
 
 .pill-nav[data-items='pill'] .pill-nav__item {
   background: var(--pn-tile);
-  box-shadow: var(--pn-tile-rim);
   color: var(--pn-strong);
 }
 
@@ -253,7 +247,6 @@
   width: 0;
   border-radius: 999px;
   background: var(--pn-pill);
-  box-shadow: var(--pn-pill-shadow);
   opacity: 0;
   pointer-events: none;
   transform-origin: 50% 50%;
@@ -261,9 +254,6 @@
 }
 
 .pill-nav[data-focus] .pill-nav__glide {
-  box-shadow:
-    var(--pn-pill-shadow),
-    0 0 0 2px var(--pn-ring);
 }
 
 .pill-nav__ink {
@@ -434,7 +424,6 @@
 
 .pill-nav__row[aria-current] {
   background: var(--pn-pill);
-  box-shadow: var(--pn-pill-shadow);
   color: var(--pn-pill-ink);
 }
 
@@ -462,8 +451,7 @@
 /* En táctil no hay hover: la pestaña activa debe verse marcada igualmente. */
 @media (pointer: coarse) {
   .pill-nav[data-items='pill'] .pill-nav__item[aria-current] {
-    background: linear-gradient(180deg, rgba(0, 157, 255, 0.38), rgba(0, 157, 255, 0.16));
-    box-shadow: inset 0 0 0 1px rgba(0, 157, 255, 0.7);
+    background: linear-gradient(180deg, rgba(255, 179, 0, 0.38), rgba(255, 179, 0, 0.16));
     color: #fff;
   }
 

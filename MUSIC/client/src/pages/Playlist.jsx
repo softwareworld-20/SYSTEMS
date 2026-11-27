@@ -1,5 +1,6 @@
 // client/src/pages/Playlist.jsx
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Cancel01Icon,
@@ -10,6 +11,7 @@ import {
   Search01Icon,
 } from "@hugeicons/core-free-icons";
 import AnimatedList from "../components/AnimatedList.jsx";
+import PulseHeart from "../components/PulseHeart.jsx";
 import UploadModal from "../components/UploadModal.jsx";
 import ViewLoader from "../components/ViewLoader.jsx";
 import { usePlayer } from "../player/PlayerContext.jsx";
@@ -36,16 +38,21 @@ const groupLetter = title => {
 export default function Playlist() {
   const { tracks, loading, error, reload, addTrack, addTracks, updateTrack, removeTrack } =
     useTracks();
+  const { section } = useParams();
+  const navigate = useNavigate();
+  const favoritesView = section === "favoritos";
   const [modalOpen, setModalOpen] = useState(false);
   const [actionError, setActionError] = useState("");
   const [editingId, setEditingId] = useState(null);
   const [selected, setSelected] = useState(() => new Set());
+  const [favoriteBusy, setFavoriteBusy] = useState(() => new Set());
   const [query, setQuery] = useState("");
   const [activeLetter, setActiveLetter] = useState(null);
   const listRef = useRef(null);
   const { activeId, playTrack, stop } = usePlayer();
 
   const editingTrack = tracks.find(track => track.id === editingId) ?? null;
+  const favoriteCount = useMemo(() => tracks.filter(track => track.favorite).length, [tracks]);
 
   // Orden alfabético por defecto (y estable cuando hay títulos repetidos).
   const sortedTracks = useMemo(
@@ -64,16 +71,17 @@ export default function Playlist() {
     [tracks]
   );
 
-  // Busca en todos los campos del formulario de la canción.
+  // La pestaña de favoritos filtra antes de buscar; la cola sigue el orden visible.
   const visibleTracks = useMemo(() => {
+    const source = favoritesView ? sortedTracks.filter(track => track.favorite) : sortedTracks;
     const term = normalize(query.trim());
-    if (!term) return sortedTracks;
-    return sortedTracks.filter(track =>
+    if (!term) return source;
+    return source.filter(track =>
       [track.title, track.artist, track.album, track.fileName].some(field =>
         normalize(field).includes(term)
       )
     );
-  }, [sortedTracks, query]);
+  }, [sortedTracks, favoritesView, query]);
 
   const letterIndexes = useMemo(() => {
     const indexes = {};
@@ -86,9 +94,9 @@ export default function Playlist() {
 
   useEffect(() => {
     setActiveLetter(visibleTracks.length ? groupLetter(visibleTracks[0].title) : null);
-    // Solo al cambiar la búsqueda: al añadir canciones se conserva la zona actual.
+    // Solo al cambiar de búsqueda o pestaña: al añadir canciones se conserva la zona.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
+  }, [query, favoritesView]);
 
   const handleVisibleIndex = useCallback(
     index => {
@@ -99,7 +107,29 @@ export default function Playlist() {
   );
 
   // El reproductor vive en NavLayout; aquí solo indicamos qué pista suena y su cola.
-  const openPlayer = track => playTrack(track, sortedTracks);
+  const openPlayer = track => playTrack(track, visibleTracks);
+
+  const goToView = favorites => {
+    clearSelection();
+    navigate(favorites ? "/playlist/favoritos" : "/playlist");
+  };
+
+  const toggleFavorite = async (track, liked) => {
+    if (favoriteBusy.has(track.id)) return;
+    setFavoriteBusy(prev => new Set(prev).add(track.id));
+    setActionError("");
+    try {
+      await updateTrack(track.id, { favorite: liked });
+    } catch (failure) {
+      setActionError(failure?.message || "No se pudo actualizar el favorito.");
+    } finally {
+      setFavoriteBusy(prev => {
+        const next = new Set(prev);
+        next.delete(track.id);
+        return next;
+      });
+    }
+  };
 
   const toggleSelect = (id, event) => {
     event.stopPropagation();
@@ -188,6 +218,23 @@ export default function Playlist() {
 
         <span className="track__duration">{formatDuration(track.duration)}</span>
 
+        <span className="track__favorite" onClick={event => event.stopPropagation()}>
+          <PulseHeart
+            liked={Boolean(track.favorite)}
+            count={favoriteCount}
+            showCount={false}
+            icon="heart"
+            size={19}
+            corner={999}
+            duration={420}
+            beat={2}
+            syncCount={false}
+            disabled={favoriteBusy.has(track.id)}
+            label={`${track.favorite ? "Quitar" : "Añadir"} ${track.title} ${track.favorite ? "de" : "a"} favoritos`}
+            onChange={liked => toggleFavorite(track, liked)}
+          />
+        </span>
+
         <button
           type="button"
           className="track__play"
@@ -206,7 +253,7 @@ export default function Playlist() {
   return (
     <div className="playlist">
       <header className="playlist__header">
-        <h1 className="playlist__title">Tu lista</h1>
+        <h1 className="playlist__title">{favoritesView ? "Tus favoritas" : "Tu lista"}</h1>
         <div className="playlist__search">
           <HugeiconsIcon icon={Search01Icon} size={17} strokeWidth={1.8} />
           <input
@@ -239,6 +286,31 @@ export default function Playlist() {
           +
         </button>
       </header>
+
+      <nav className="playlist__tabs" aria-label="Vistas de la lista">
+        <button
+          type="button"
+          className={`playlist__tab${favoritesView ? "" : " playlist__tab--active"}`}
+          aria-pressed={!favoritesView}
+          onClick={() => goToView(false)}
+        >
+          Todas <span className="playlist__tab-count">{tracks.length}</span>
+        </button>
+        <PulseHeart
+          liked={favoritesView}
+          count={favoriteCount}
+          showCount
+          icon="heart"
+          size={20}
+          corner={999}
+          duration={480}
+          beat={2}
+          syncCount={false}
+          label="Ver canciones favoritas"
+          onChange={liked => goToView(liked)}
+          className="playlist__favorites-tab"
+        />
+      </nav>
 
       {/* Barra de acciones cuando hay selección */}
       {selected.size > 0 && (
@@ -297,6 +369,10 @@ export default function Playlist() {
         <p className="playlist__empty">
           Aún no has añadido música. Pulsa el <strong>+</strong> para empezar.
         </p>
+      ) : favoritesView && favoriteCount === 0 ? (
+        <p className="playlist__empty">
+          Aún no tienes favoritas. Pulsa el corazón de una canción para añadirla.
+        </p>
       ) : visibleTracks.length === 0 ? (
         <p className="playlist__empty">
           No se encontraron canciones para «{query}».
@@ -314,8 +390,8 @@ export default function Playlist() {
               onVisibleIndexChange={handleVisibleIndex}
               animation="pop"
               theme="dark"
-              width={560}
-              maxHeight="min(470px, 52svh)"
+              width="100%"
+              maxHeight="min(680px, 74svh)"
               radius={14}
               gap={6}
               stagger={0.05}

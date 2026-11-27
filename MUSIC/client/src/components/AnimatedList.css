@@ -12,7 +12,6 @@
 .animated-list--framed {
   padding: 6px;
   background: var(--al-frame);
-  box-shadow: var(--al-frame-shadow);
   -webkit-backdrop-filter: blur(20px) saturate(1.6);
   backdrop-filter: blur(20px) saturate(1.6);
 }
@@ -27,9 +26,6 @@
   inset: 0;
   z-index: 3;
   border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 1px var(--al-frame-edge),
-    inset 0 1px 0 var(--al-frame-highlight);
   pointer-events: none;
 }
 
@@ -86,7 +82,6 @@
   box-sizing: border-box;
   border-radius: var(--al-radius);
   background: var(--al-tile);
-  box-shadow: var(--al-tile-shadow);
   color: var(--al-ink);
   cursor: pointer;
   user-select: none;
@@ -168,9 +163,6 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow:
-    inset 0 0 0 1px var(--al-tile-edge),
-    inset 0 1px 0 var(--al-tile-highlight);
   pointer-events: none;
 }
 
@@ -191,7 +183,6 @@
   inset: 0;
   border-radius: var(--al-radius);
   background: var(--al-ring-fill);
-  box-shadow: inset 0 0 0 1px var(--al-ring);
 }
 
 @media (max-width: 520px) {

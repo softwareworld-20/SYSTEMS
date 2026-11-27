@@ -1,18 +1,45 @@
 // client/src/pages/Settings.jsx
-import { useEffect, useId, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Analytics01Icon,
+  DatabaseBackupIcon,
   ImageIcon,
+  PaintBoardIcon,
   PaletteIcon,
   PencilEdit02Icon,
   RefreshIcon,
   Upload04Icon,
   UserIcon,
 } from "@hugeicons/core-free-icons";
+import BranchedMenu from "../components/BranchedMenu.jsx";
 import Lanyard from "../components/Lanyard.jsx";
 import EditProfileModal from "../components/EditProfileModal.jsx";
+import ComingSoon from "./ComingSoon.jsx";
 import { currentUser, updateSession } from "../auth.js";
+import ViewLoader from "../components/ViewLoader.jsx";
 import "../styles/settings.css";
+
+// El respaldo trae jsPDF/JSZip: se carga solo al abrir esa sección.
+const Backup = lazy(() => import("./Backup.jsx"));
+
+// Secciones del menú lateral. Las que todavía no están implementadas
+// (Respaldo, Estadísticas y Personalización) muestran un 404 por ahora.
+const SETTINGS_MENU = [
+  {
+    label: "Cuenta",
+    children: [
+      { value: "perfil", label: "Perfil", icon: UserIcon },
+      { value: "respaldo", label: "Respaldo", icon: DatabaseBackupIcon },
+      { value: "estadisticas", label: "Estadísticas", icon: Analytics01Icon },
+    ],
+  },
+  {
+    label: "Apariencia",
+    children: [{ value: "personalizacion", label: "Personalización", icon: PaintBoardIcon }],
+  },
+];
 
 const STORAGE_KEY = "listen-u:lanyard-settings";
 const MAX_IMAGE_BYTES = 600_000;
@@ -29,7 +56,7 @@ const DEFAULTS = {
   size: 0.6,
   anchor: "center",
   strapLength: 0.5,
-  strapColor: "#111111",
+  strapColor: "#1d1d1d",
   strapWidth: 0.65,
   metal: "silver",
   gravity: 1,
@@ -213,6 +240,11 @@ function ImageField({ label, name, value, onChange, onFile, onError }) {
 }
 
 export default function Settings() {
+  const { section } = useParams();
+  const navigate = useNavigate();
+  const activeSection = section && section !== "perfil" ? section : "perfil";
+  const isProfile = activeSection === "perfil";
+
   const [settings, setSettings] = useState(loadSettings);
   const [error, setError] = useState("");
   const [storageWarning, setStorageWarning] = useState(false);
@@ -263,13 +295,27 @@ export default function Settings() {
           <h1 className="settings__title">Ajustes</h1>
         </header>
 
-        <nav className="settings__nav">
-          <p className="settings__nav-caption">Configuración actual</p>
-          <button type="button" className="settings__nav-item is-active" aria-current="page">
-            <HugeiconsIcon icon={UserIcon} size={17} strokeWidth={1.8} />
-            <span>Perfil</span>
-            <span className="settings__nav-dot" aria-hidden="true" />
-          </button>
+        <nav className="settings__nav" aria-label="Secciones de ajustes">
+          <p className="settings__nav-caption">Secciones</p>
+          <BranchedMenu
+            key={activeSection}
+            items={SETTINGS_MENU}
+            defaultOpen={[0, 1]}
+            defaultActive={activeSection}
+            onSelect={value => navigate(value === "perfil" ? "/settings" : `/settings/${value}`)}
+            color="#ffffff"
+            accentColor="#ffb300"
+            lineColor="rgba(255, 255, 255, 0.2)"
+            width={240}
+            rowHeight={36}
+            indent={40}
+            trunk={14}
+            radius={10}
+            lineWidth={1.5}
+            fontSize={14}
+            drawDuration={400}
+            foldDuration={300}
+          />
         </nav>
 
         <div className="settings__profile">
@@ -313,119 +359,132 @@ export default function Settings() {
         </p>
       </aside>
 
-      <section className="settings__workspace" aria-label="Personalización de la credencial">
-        <header className="settings__workspace-head">
-          <div>
-            <p className="settings__eyebrow">Vista previa</p>
-            <h2 className="settings__heading">Tu credencial ListenU</h2>
-          </div>
-          <button type="button" className="settings__reset" onClick={reset}>
-            <HugeiconsIcon icon={RefreshIcon} size={15} strokeWidth={1.8} />
-            Restablecer
-          </button>
-        </header>
-
-        <div className="settings__stage">
-          <Lanyard {...settings} />
-          <p className="settings__hint">Arrastra la tarjeta para moverla o haz clic para girarla.</p>
-        </div>
-
-        <section className="settings__panel">
-          <header className="settings__panel-head">
-            <span className="settings__panel-icon" aria-hidden="true">
-              <HugeiconsIcon icon={PaletteIcon} size={18} strokeWidth={1.8} />
-            </span>
+      {isProfile ? (
+        <section className="settings__workspace" aria-label="Perfil y personalización de la credencial">
+          <header className="settings__workspace-head">
             <div>
-              <h3 className="settings__panel-title">Personalización</h3>
-              <p className="settings__panel-subtitle">Imágenes, orientación y acabado de la credencial.</p>
+              <p className="settings__eyebrow">Vista previa</p>
+              <h2 className="settings__heading">Tu credencial ListenU</h2>
             </div>
+            <button type="button" className="settings__reset" onClick={reset}>
+              <HugeiconsIcon icon={RefreshIcon} size={15} strokeWidth={1.8} />
+              Restablecer
+            </button>
           </header>
 
-          {error && <p className="settings__error" role="alert">{error}</p>}
-          {storageWarning && (
-            <p className="settings__error" role="alert">
-              No se pudieron guardar los cambios: las imágenes ocupan demasiado espacio.
-            </p>
-          )}
-
-          <div className="settings__grid">
-            <div className="settings__group settings__group--images">
-              <h4 className="settings__group-title">Imágenes</h4>
-              <div className="settings__group-body">
-                <ImageField
-                  label="Imagen frontal"
-                  name="frontImage"
-                  value={settings.frontImage}
-                  onChange={update}
-                  onFile={handleFile}
-                  onError={setError}
-                />
-                <ImageField
-                  label="Imagen trasera"
-                  name="backImage"
-                  value={settings.backImage}
-                  onChange={update}
-                  onFile={handleFile}
-                  onError={setError}
-                />
-                <ImageField
-                  label="Imagen de la banda"
-                  name="strapImage"
-                  value={settings.strapImage}
-                  onChange={update}
-                  onFile={handleFile}
-                  onError={setError}
-                />
-              </div>
-            </div>
-
-            <div className="settings__group">
-              <h4 className="settings__group-title">Forma y acabado</h4>
-              <div className="settings__group-body settings__group-body--fields">
-                <SelectField label="Orientación" name="orientation" value={settings.orientation} onChange={update} />
-                <SelectField label="Ajuste de imagen" name="imageFit" value={settings.imageFit} onChange={update} />
-                <SelectField label="Acabado" name="finish" value={settings.finish} onChange={update} />
-                <ColorField label="Color de la tarjeta" name="cardColor" value={settings.cardColor} onChange={update} />
-              </div>
-            </div>
+          <div className="settings__stage">
+            <Lanyard {...settings} />
+            <p className="settings__hint">Arrastra la tarjeta para moverla o haz clic para girarla.</p>
           </div>
 
-          <details className="settings__advanced">
-            <summary>Ajustes avanzados</summary>
-            <div className="settings__grid settings__grid--advanced">
-              <div className="settings__group">
-                <h4 className="settings__group-title">Tarjeta y banda</h4>
-                <div className="settings__group-body settings__group-body--fields">
-                  <RangeField label="Esquinas" name="cornerRadius" value={settings.cornerRadius} onChange={update} />
-                  <RangeField label="Tamaño" name="size" value={settings.size} onChange={update} />
-                  <SelectField label="Anclaje" name="anchor" value={settings.anchor} onChange={update} />
-                  <RangeField label="Largo de la banda" name="strapLength" value={settings.strapLength} onChange={update} />
-                  <ColorField label="Color de la banda" name="strapColor" value={settings.strapColor} onChange={update} />
-                  <RangeField label="Ancho de la banda" name="strapWidth" value={settings.strapWidth} onChange={update} />
-                  <SelectField label="Metal" name="metal" value={settings.metal} onChange={update} />
+          <section className="settings__panel">
+            <header className="settings__panel-head">
+              <span className="settings__panel-icon" aria-hidden="true">
+                <HugeiconsIcon icon={PaletteIcon} size={18} strokeWidth={1.8} />
+              </span>
+              <div>
+                <h3 className="settings__panel-title">Personalización</h3>
+                <p className="settings__panel-subtitle">Imágenes, orientación y acabado de la credencial.</p>
+              </div>
+            </header>
+
+            {error && <p className="settings__error" role="alert">{error}</p>}
+            {storageWarning && (
+              <p className="settings__error" role="alert">
+                No se pudieron guardar los cambios: las imágenes ocupan demasiado espacio.
+              </p>
+            )}
+
+            <div className="settings__grid">
+              <div className="settings__group settings__group--images">
+                <h4 className="settings__group-title">Imágenes</h4>
+                <div className="settings__group-body">
+                  <ImageField
+                    label="Imagen frontal"
+                    name="frontImage"
+                    value={settings.frontImage}
+                    onChange={update}
+                    onFile={handleFile}
+                    onError={setError}
+                  />
+                  <ImageField
+                    label="Imagen trasera"
+                    name="backImage"
+                    value={settings.backImage}
+                    onChange={update}
+                    onFile={handleFile}
+                    onError={setError}
+                  />
+                  <ImageField
+                    label="Imagen de la banda"
+                    name="strapImage"
+                    value={settings.strapImage}
+                    onChange={update}
+                    onFile={handleFile}
+                    onError={setError}
+                  />
                 </div>
               </div>
+
               <div className="settings__group">
-                <h4 className="settings__group-title">Movimiento</h4>
+                <h4 className="settings__group-title">Forma y acabado</h4>
                 <div className="settings__group-body settings__group-body--fields">
-                  <RangeField label="Gravedad" name="gravity" value={settings.gravity} onChange={update} />
-                  <RangeField label="Amortiguación" name="damping" value={settings.damping} onChange={update} />
-                  <RangeField label="Elasticidad" name="elasticity" value={settings.elasticity} onChange={update} />
-                  <RangeField label="Brisa" name="breeze" value={settings.breeze} onChange={update} />
-                  <label className="settings__check">
-                    <input
-                      type="checkbox"
-                      checked={settings.interactive}
-                      onChange={event => update("interactive", event.target.checked)}
-                    />
-                    Permitir arrastrar la tarjeta
-                  </label>
+                  <SelectField label="Orientación" name="orientation" value={settings.orientation} onChange={update} />
+                  <SelectField label="Ajuste de imagen" name="imageFit" value={settings.imageFit} onChange={update} />
+                  <SelectField label="Acabado" name="finish" value={settings.finish} onChange={update} />
+                  <ColorField label="Color de la tarjeta" name="cardColor" value={settings.cardColor} onChange={update} />
                 </div>
               </div>
             </div>
-          </details>
+
+            <details className="settings__advanced">
+              <summary>Ajustes avanzados</summary>
+              <div className="settings__grid settings__grid--advanced">
+                <div className="settings__group">
+                  <h4 className="settings__group-title">Tarjeta y banda</h4>
+                  <div className="settings__group-body settings__group-body--fields">
+                    <RangeField label="Esquinas" name="cornerRadius" value={settings.cornerRadius} onChange={update} />
+                    <RangeField label="Tamaño" name="size" value={settings.size} onChange={update} />
+                    <SelectField label="Anclaje" name="anchor" value={settings.anchor} onChange={update} />
+                    <RangeField label="Largo de la banda" name="strapLength" value={settings.strapLength} onChange={update} />
+                    <ColorField label="Color de la banda" name="strapColor" value={settings.strapColor} onChange={update} />
+                    <RangeField label="Ancho de la banda" name="strapWidth" value={settings.strapWidth} onChange={update} />
+                    <SelectField label="Metal" name="metal" value={settings.metal} onChange={update} />
+                  </div>
+                </div>
+                <div className="settings__group">
+                  <h4 className="settings__group-title">Movimiento</h4>
+                  <div className="settings__group-body settings__group-body--fields">
+                    <RangeField label="Gravedad" name="gravity" value={settings.gravity} onChange={update} />
+                    <RangeField label="Amortiguación" name="damping" value={settings.damping} onChange={update} />
+                    <RangeField label="Elasticidad" name="elasticity" value={settings.elasticity} onChange={update} />
+                    <RangeField label="Brisa" name="breeze" value={settings.breeze} onChange={update} />
+                    <label className="settings__check">
+                      <input
+                        type="checkbox"
+                        checked={settings.interactive}
+                        onChange={event => update("interactive", event.target.checked)}
+                      />
+                      Permitir arrastrar la tarjeta
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </details>
+          </section>
         </section>
-      </section>
+      ) : activeSection === "respaldo" ? (
+        <Suspense fallback={<ViewLoader label="Cargando respaldo" compact />}>
+          <Backup />
+        </Suspense>
+      ) : (
+        <section className="settings__workspace settings__workspace--404" aria-label="Sección no encontrada">
+          <ComingSoon
+            title="Página no encontrada"
+            subtitle="Esta sección de ajustes todavía no está disponible."
+          />
+        </section>
+      )}
 
       <EditProfileModal
         open={profileOpen}

@@ -178,7 +178,7 @@ export default function Albums() {
             intro
             showInfo
             theme="dark"
-            accentColor="#009dff"
+            accentColor="#ffb300"
             onItemClick={openAlbum}
           />
         </div>

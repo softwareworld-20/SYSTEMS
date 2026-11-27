@@ -21,7 +21,7 @@ const BUBBLE_TEXT = "elastic-slider__bubble-text";
 
 const TAU = Math.PI * 2;
 const VALUE_POSITIONS = ["top", "bubble", "inside", "none"];
-const DARK_INK = "rgba(18, 15, 23, 0.86)";
+const DARK_INK = "rgba(29, 29, 29, 0.86)";
 const LIGHT_INK = "rgba(255, 255, 255, 0.94)";
 
 const useIsoLayoutEffect =
@@ -65,7 +65,7 @@ const readColor = text => {
   }
   if (!probe) return null;
   probe.clearRect(0, 0, 1, 1);
-  probe.fillStyle = "#000000";
+  probe.fillStyle = "#1d1d1d";
   probe.fillStyle = text;
   probe.fillRect(0, 0, 1, 1);
   const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data;

@@ -24,7 +24,7 @@
 }
 
 .equalizer:focus-visible {
-  outline: 2px solid rgba(0, 157, 255, 0.85);
+  outline: 2px solid rgba(255, 179, 0, 0.85);
   outline-offset: 4px;
   border-radius: 6px;
 }
@@ -46,16 +46,15 @@
   border-radius: 3px;
   background: rgba(255, 255, 255, 0.14);
   transform-origin: bottom;
-  transition: background 0.18s ease, box-shadow 0.18s ease;
+  transition: background 0.18s ease;
 }
 
 .equalizer__bar--active .equalizer__fill {
-  background: linear-gradient(180deg, #d8f3ff 0%, var(--blue-bell) 45%, #0077d4 100%);
-  box-shadow: 0 0 10px rgba(0, 157, 255, 0.45);
+  background: linear-gradient(180deg, #ffedc9 0%, var(--amber-flame) 45%, #cc8f00 100%);
 }
 
 .equalizer--volume .equalizer__bar--active .equalizer__fill {
-  background: linear-gradient(180deg, #9fe0ff 0%, var(--blue-bell) 100%);
+  background: linear-gradient(180deg, #ffe0a3 0%, var(--amber-flame) 100%);
 }
 
 .equalizer--live .equalizer__bar--active .equalizer__fill {
