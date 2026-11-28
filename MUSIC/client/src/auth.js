@@ -83,6 +83,32 @@ export async function signIn(username, password) {
   }
 }
 
+/** Registro: crea la cuenta y entra directamente con la sesión devuelta. */
+export async function signUp({ firstName, lastName, email, password, confirmPassword, username }) {
+  try {
+    const response = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ firstName, lastName, email, password, confirmPassword, username }),
+    });
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      return { ok: false, error: data.error || "No se pudo crear la cuenta." };
+    }
+
+    const user = {
+      id: data.user?.id,
+      username: data.user?.username ?? data.username,
+      avatar: data.user?.avatar ?? null,
+    };
+    setSession(data.token, user);
+    return { ok: true, user };
+  } catch {
+    return { ok: false, error: "No se pudo conectar con el servidor." };
+  }
+}
+
 /** Comprueba el token al entrar: lo renueva como válido o limpia la sesión. */
 export async function checkSession() {
   const token = getToken();

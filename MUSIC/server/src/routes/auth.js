@@ -8,6 +8,7 @@ const router = Router();
 
 const MAX_AVATAR_CHARS = 700_000;
 const AVATAR_RE = /^data:image\/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=\s]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const publicUser = row => ({
   id: row.id,
@@ -27,27 +28,95 @@ router.get("/accounts", async (_req, res) => {
   res.json({ accounts: rows.map(publicUser) });
 });
 
+// Público: alta de cuenta con correo único. El cliente hace dos pasos visuales
+// (datos + username) pero aquí se inserta todo de una vez: no quedan cuentas a medias.
+router.post("/register", async (req, res) => {
+  const { firstName, lastName, email, password, confirmPassword, username } = req.body ?? {};
+
+  if (
+    typeof firstName !== "string" ||
+    typeof lastName !== "string" ||
+    typeof email !== "string" ||
+    typeof password !== "string" ||
+    typeof confirmPassword !== "string" ||
+    typeof username !== "string"
+  ) {
+    return res.status(400).json({ error: "Completa todos los campos." });
+  }
+
+  const cleanFirstName = firstName.trim();
+  const cleanLastName = lastName.trim();
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanUsername = username.trim();
+
+  if (!cleanFirstName || cleanFirstName.length > 80 || !cleanLastName || cleanLastName.length > 80) {
+    return res.status(400).json({ error: "Nombre y apellido deben tener entre 1 y 80 caracteres." });
+  }
+  if (cleanEmail.length > 254 || !EMAIL_RE.test(cleanEmail)) {
+    return res.status(400).json({ error: "Introduce un correo electrónico válido." });
+  }
+  if (password !== confirmPassword) {
+    return res.status(400).json({ error: "Las contraseñas no coinciden." });
+  }
+  if (password.length < 6 || password.length > 200) {
+    return res.status(400).json({ error: "La contraseña debe tener entre 6 y 200 caracteres." });
+  }
+  if (
+    cleanUsername.length < 3 ||
+    cleanUsername.length > 80 ||
+    /\s/.test(cleanUsername) ||
+    cleanUsername.includes("@")
+  ) {
+    return res.status(400).json({
+      error: "El usuario debe tener entre 3 y 80 caracteres, sin espacios ni @.",
+    });
+  }
+
+  const { rows: hashRows } = await query("SELECT crypt($1, gen_salt('bf', 10)) AS hash", [password]);
+
+  try {
+    const { rows } = await query(
+      `INSERT INTO app_users (username, password_hash, email, first_name, last_name)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING id, username, avatar, email, first_name, last_name`,
+      [cleanUsername, hashRows[0].hash, cleanEmail, cleanFirstName, cleanLastName],
+    );
+    const user = publicUser(rows[0]);
+    res.status(201).json({
+      token: createToken(user),
+      user,
+      username: user.username,
+      expiresIn: tokenTtlSeconds,
+    });
+  } catch (error) {
+    if (error?.code === "23505") {
+      const message = String(error.constraint ?? "").includes("email")
+        ? "Ese correo ya está en uso."
+        : "Ese nombre de usuario ya está en uso.";
+      return res.status(409).json({ error: message });
+    }
+    throw error;
+  }
+});
+
 router.post("/login", async (req, res) => {
   const { username, password } = req.body ?? {};
 
-  if (
-    typeof username !== "string" ||
-    typeof password !== "string" ||
-    !username.trim() ||
-    !password
-  ) {
-    return res.status(400).json({ error: "Usuario y contraseña son obligatorios." });
+  const login = typeof username === "string" ? username.trim() : "";
+  if (!login || typeof password !== "string" || !password) {
+    return res.status(400).json({ error: "Usuario o correo y contraseña son obligatorios." });
   }
-  if (username.length > 80 || password.length > 200) {
+  if (login.length > 254 || password.length > 200) {
     return res.status(400).json({ error: "Credenciales demasiado largas." });
   }
 
+  // Se puede entrar con el usuario elegido o con el correo del registro.
   // crypt($2, password_hash) = password_hash compara contra el hash bcrypt de pgcrypto.
   const { rows } = await query(
     `SELECT id, username, avatar, crypt($2, password_hash) = password_hash AS ok
        FROM app_users
-      WHERE username = $1`,
-    [username.trim(), password],
+      WHERE lower(username) = lower($1) OR lower(email) = lower($1)`,
+    [login, password],
   );
 
   const row = rows[0];

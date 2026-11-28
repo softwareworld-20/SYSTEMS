@@ -245,6 +245,23 @@
   transform: translateY(0);
 }
 
+.login__register {
+  margin: 1.25rem 0 0;
+  color: var(--text-soft);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.login__register a {
+  color: var(--amber-flame);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.login__register a:hover {
+  text-decoration: underline;
+}
+
 @media (max-width: 900px) {
   .login {
     flex-direction: column;

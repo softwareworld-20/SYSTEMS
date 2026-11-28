@@ -8,6 +8,7 @@ import { PlayerProvider } from "./player/PlayerContext.jsx";
 // Las vistas se cargan bajo demanda: NavLayout muestra el loader mientras tanto,
 // sin desmontar el reproductor.
 const Login = lazy(() => import("./pages/Login.jsx"));
+const Register = lazy(() => import("./pages/Register.jsx"));
 const Welcome = lazy(() => import("./pages/Welcome.jsx"));
 const Albums = lazy(() => import("./pages/Albums.jsx"));
 const Playlist = lazy(() => import("./pages/Playlist.jsx"));
@@ -22,6 +23,14 @@ export default function App() {
         element={
           <Suspense fallback={<ViewLoader label="Cargando acceso" fullscreen />}>
             <Login />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/register"
+        element={
+          <Suspense fallback={<ViewLoader label="Cargando registro" fullscreen />}>
+            <Register />
           </Suspense>
         }
       />

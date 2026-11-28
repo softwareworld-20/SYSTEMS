@@ -1,6 +1,6 @@
 // client/src/pages/Login.jsx
 import { useEffect, useRef, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   UserIcon,
@@ -217,6 +217,10 @@ export default function Login() {
               {submitting ? "Entrando…" : "Entrar"}
             </button>
           </form>
+
+          <p className="login__register">
+            ¿Aún no tienes cuenta? <Link to="/register">Regístrate</Link>
+          </p>
         </div>
       </section>
     </div>
