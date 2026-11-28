@@ -1,9 +1,15 @@
 // client/src/pages/Register.jsx
-// Registro en dos pasos: datos de cuenta y, después, el nombre de usuario.
+// Registro en dos pasos con la misma dinámica visual que /login.
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { UserIcon, EyeIcon, EyeOffIcon } from "@hugeicons/core-free-icons";
+import {
+  UserIcon,
+  MailIcon,
+  LockIcon,
+  EyeIcon,
+  EyeOffIcon,
+} from "@hugeicons/core-free-icons";
 import DarkVeil from "../components/DarkVeil.jsx";
 import { VEIL_PROPS } from "../components/veilProps.js";
 import { isAuthenticated, signUp } from "../auth.js";
@@ -93,191 +99,194 @@ export default function Register() {
       </div>
 
       <section className="register__panel">
-        <form className="register-form" onSubmit={handleSubmit}>
-          <p className="register-form__title">Registro</p>
-          <p className="register-form__message">
+        <div className="register__card">
+          <p className="register__kicker">ListenU · OWN VIBES</p>
+          <h1 className="register__title">Crear cuenta</h1>
+          <p className="register__subtitle">
             {step === 1
-              ? "Crea tu cuenta y accede a tu universo sonoro."
+              ? "Regístrate y entra a tu universo sonoro."
               : "Un último paso: elige cómo te verán dentro de ListenU."}
           </p>
 
-          {step === 1 ? (
-            <>
-              <div className="register-form__flex">
-                <label className="register-form__label">
-                  <input
-                    className="register-form__input"
-                    type="text"
-                    placeholder=" "
-                    value={firstName}
-                    onChange={event => {
-                      setFirstName(event.target.value);
-                      setError("");
-                    }}
-                    autoComplete="given-name"
-                    autoFocus
-                    required
-                  />
+          <form className="register__form" onSubmit={handleSubmit}>
+            {step === 1 ? (
+              <>
+                <label className="register__field">
                   <span>Nombre</span>
+                  <span className="register__input">
+                    <HugeiconsIcon icon={UserIcon} size={18} strokeWidth={1.7} />
+                    <input
+                      type="text"
+                      value={firstName}
+                      onChange={event => {
+                        setFirstName(event.target.value);
+                        setError("");
+                      }}
+                      placeholder="Tu nombre"
+                      autoComplete="given-name"
+                      autoFocus
+                      required
+                    />
+                  </span>
                 </label>
 
-                <label className="register-form__label">
-                  <input
-                    className="register-form__input"
-                    type="text"
-                    placeholder=" "
-                    value={lastName}
-                    onChange={event => {
-                      setLastName(event.target.value);
+                <label className="register__field">
+                  <span>Apellido</span>
+                  <span className="register__input">
+                    <HugeiconsIcon icon={UserIcon} size={18} strokeWidth={1.7} />
+                    <input
+                      type="text"
+                      value={lastName}
+                      onChange={event => {
+                        setLastName(event.target.value);
+                        setError("");
+                      }}
+                      placeholder="Tu apellido"
+                      autoComplete="family-name"
+                      required
+                    />
+                  </span>
+                </label>
+
+                <label className="register__field">
+                  <span>Correo electrónico</span>
+                  <span className="register__input">
+                    <HugeiconsIcon icon={MailIcon} size={18} strokeWidth={1.7} />
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={event => {
+                        setEmail(event.target.value);
+                        setError("");
+                      }}
+                      placeholder="tucorreo@ejemplo.com"
+                      autoComplete="email"
+                      required
+                    />
+                  </span>
+                </label>
+
+                <label className="register__field">
+                  <span>Contraseña</span>
+                  <span className="register__input">
+                    <HugeiconsIcon icon={LockIcon} size={18} strokeWidth={1.7} />
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      value={password}
+                      onChange={event => {
+                        setPassword(event.target.value);
+                        setError("");
+                      }}
+                      placeholder="Mínimo 6 caracteres"
+                      autoComplete="new-password"
+                      required
+                    />
+                    <button
+                      type="button"
+                      className="register__toggle"
+                      onClick={() => setShowPassword(value => !value)}
+                      aria-label={
+                        showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                      }
+                    >
+                      <HugeiconsIcon
+                        icon={showPassword ? EyeOffIcon : EyeIcon}
+                        size={18}
+                        strokeWidth={1.7}
+                      />
+                    </button>
+                  </span>
+                </label>
+
+                <label className="register__field">
+                  <span>Confirmar contraseña</span>
+                  <span className="register__input">
+                    <HugeiconsIcon icon={LockIcon} size={18} strokeWidth={1.7} />
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      value={confirmPassword}
+                      onChange={event => {
+                        setConfirmPassword(event.target.value);
+                        setError("");
+                      }}
+                      placeholder="Repite tu contraseña"
+                      autoComplete="new-password"
+                      required
+                    />
+                  </span>
+                </label>
+
+                {error && (
+                  <p className="register__error" role="alert">
+                    {error}
+                  </p>
+                )}
+
+                <button type="submit" className="register__submit">
+                  Continuar
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="register__step">Paso 2 de 2</p>
+
+                <label className="register__field">
+                  <span>Username</span>
+                  <span className="register__input">
+                    <HugeiconsIcon icon={UserIcon} size={18} strokeWidth={1.7} />
+                    <input
+                      type="text"
+                      value={username}
+                      onChange={event => {
+                        setUsername(event.target.value);
+                        setError("");
+                      }}
+                      placeholder="Tu nombre de usuario"
+                      autoComplete="username"
+                      autoFocus
+                      required
+                    />
+                  </span>
+                </label>
+
+                <p className="register__hint">
+                  Así te verán dentro de ListenU. Podrás entrar con este usuario o
+                  con tu correo.
+                </p>
+
+                {error && (
+                  <p className="register__error" role="alert">
+                    {error}
+                  </p>
+                )}
+
+                <div className="register__actions">
+                  <button
+                    type="button"
+                    className="register__back"
+                    onClick={() => {
+                      setStep(1);
                       setError("");
                     }}
-                    autoComplete="family-name"
-                    required
-                  />
-                  <span>Apellido</span>
-                </label>
-              </div>
+                  >
+                    Volver
+                  </button>
+                  <button
+                    type="submit"
+                    className="register__submit"
+                    disabled={submitting}
+                  >
+                    {submitting ? "Creando cuenta…" : "Crear cuenta"}
+                  </button>
+                </div>
+              </>
+            )}
+          </form>
 
-              <label className="register-form__label">
-                <input
-                  className="register-form__input"
-                  type="email"
-                  placeholder=" "
-                  value={email}
-                  onChange={event => {
-                    setEmail(event.target.value);
-                    setError("");
-                  }}
-                  autoComplete="email"
-                  required
-                />
-                <span>Correo electrónico</span>
-              </label>
-
-              <label className="register-form__label">
-                <input
-                  className="register-form__input"
-                  type={showPassword ? "text" : "password"}
-                  placeholder=" "
-                  value={password}
-                  onChange={event => {
-                    setPassword(event.target.value);
-                    setError("");
-                  }}
-                  autoComplete="new-password"
-                  required
-                />
-                <span>Contraseña</span>
-                <button
-                  type="button"
-                  className="register-form__toggle"
-                  onClick={() => setShowPassword(value => !value)}
-                  aria-label={
-                    showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
-                  }
-                >
-                  <HugeiconsIcon
-                    icon={showPassword ? EyeOffIcon : EyeIcon}
-                    size={17}
-                    strokeWidth={1.7}
-                  />
-                </button>
-              </label>
-
-              <label className="register-form__label">
-                <input
-                  className="register-form__input register-form__input--with-toggle"
-                  type={showPassword ? "text" : "password"}
-                  placeholder=" "
-                  value={confirmPassword}
-                  onChange={event => {
-                    setConfirmPassword(event.target.value);
-                    setError("");
-                  }}
-                  autoComplete="new-password"
-                  required
-                />
-                <span>Confirmar contraseña</span>
-              </label>
-
-              {error && (
-                <p className="register-form__error" role="alert">
-                  {error}
-                </p>
-              )}
-
-              <button type="submit" className="register-form__submit">
-                Continuar
-              </button>
-
-              <p className="register-form__signin">
-                ¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link>
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="register-form__step">Paso 2 de 2</p>
-
-              <label className="register-form__label">
-                <input
-                  className="register-form__input"
-                  type="text"
-                  placeholder=" "
-                  value={username}
-                  onChange={event => {
-                    setUsername(event.target.value);
-                    setError("");
-                  }}
-                  autoComplete="username"
-                  autoFocus
-                  required
-                />
-                <span>Username</span>
-                <HugeiconsIcon
-                  className="register-form__field-icon"
-                  icon={UserIcon}
-                  size={17}
-                  strokeWidth={1.7}
-                />
-              </label>
-
-              <p className="register-form__hint">
-                Así te verán dentro de ListenU. Podrás entrar con este usuario o
-                con tu correo.
-              </p>
-
-              {error && (
-                <p className="register-form__error" role="alert">
-                  {error}
-                </p>
-              )}
-
-              <div className="register-form__actions">
-                <button
-                  type="button"
-                  className="register-form__back"
-                  onClick={() => {
-                    setStep(1);
-                    setError("");
-                  }}
-                >
-                  Volver
-                </button>
-                <button
-                  type="submit"
-                  className="register-form__submit"
-                  disabled={submitting}
-                >
-                  {submitting ? "Creando cuenta…" : "Crear cuenta"}
-                </button>
-              </div>
-
-              <p className="register-form__signin">
-                ¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link>
-              </p>
-            </>
-          )}
-        </form>
+          <p className="register__login">
+            ¿Ya tienes cuenta? <Link to="/login">Inicia sesión</Link>
+          </p>
+        </div>
       </section>
     </div>
   );
